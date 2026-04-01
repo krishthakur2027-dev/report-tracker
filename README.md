@@ -34,3 +34,4 @@ For your team, the safest production version would be:
 - keep Supabase for shared data
 - host the frontend on Vercel
 - later add authentication and tighter row-level security
+# report-tracker
