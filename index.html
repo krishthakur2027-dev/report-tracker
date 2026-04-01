@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report Tracker — Finance Team</title>
+<style>
+/* ── Reset & Base ──────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f1f5f9;color:#1e293b;font-size:13px;line-height:1.5;min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#f1f5f9}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+
+/* ── Tokens ────────────────────────────────────────────── */
+:root{
+  --primary:#2563eb;--primary-dark:#1d4ed8;
+  --surface:#ffffff;--border:#e2e8f0;--border-light:#f1f5f9;
+  --text:#1e293b;--muted:#64748b;--faint:#94a3b8;
+  --radius:10px;--radius-sm:7px;--radius-xs:5px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+}
+
+/* ── Layout ─────────────────────────────────────────────── */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.header{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+.header-inner{max-width:1640px;margin:0 auto;padding:0 24px}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 10px}
+.logo-row{display:flex;flex-direction:column}
+.logo-title{font-size:15px;font-weight:700;color:#0f172a;letter-spacing:-.02em}
+.logo-sub{font-size:11px;color:var(--faint)}
+.header-actions{display:flex;gap:7px;align-items:center}
+
+/* pipeline */
+.pipeline{display:flex;gap:0;overflow-x:auto;padding:0 0 12px}
+.pipeline-stage{flex:1;min-width:140px;padding:8px 12px;position:relative}
+.pipeline-stage:not(:last-child)::after{content:'';position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-top:2px solid #cbd5e1;border-right:2px solid #cbd5e1;transform:translateY(-50%) rotate(45deg);z-index:1}
+.ps-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin-bottom:3px}
+.ps-count{font-size:22px;font-weight:800;line-height:1;margin-bottom:5px}
+.ps-bar{height:4px;background:var(--border-light);border-radius:2px;overflow:hidden}
+.ps-fill{height:4px;border-radius:2px;transition:width .4s ease}
+.ps-sub{font-size:10px;color:var(--muted);margin-top:3px}
+
+/* tabs */
+.tabs{background:var(--surface);border-bottom:1px solid var(--border)}
+.tabs-inner{max-width:1640px;margin:0 auto;padding:0 24px;display:flex}
+.tab{padding:9px 15px;font-size:12px;font-weight:500;border:none;background:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:color .1s}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab:hover:not(.active){color:#334155}
+
+/* content */
+.content{max-width:1640px;margin:0 auto;padding:18px 24px;flex:1;display:flex;flex-direction:column;gap:12px}
+
+/* ── Components ─────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .1s;white-space:nowrap;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{background:var(--surface);color:#475569;border:1px solid var(--border)}.btn-outline:hover{background:#f8fafc}
+.btn-ghost{background:none;border:none;cursor:pointer;padding:5px;border-radius:var(--radius-xs);color:var(--faint);display:inline-flex;align-items:center;transition:all .1s}
+.btn-ghost:hover{background:var(--border-light);color:#475569}
+.icon-btn{background:none;border:none;cursor:pointer;padding:4px;border-radius:var(--radius-xs);color:var(--faint);display:inline-flex;transition:all .1s}
+.icon-btn:hover{background:var(--border-light);color:#475569}
+.icon-btn.red:hover{background:#fef2f2;color:#ef4444}
+.icon-btn.blue:hover{background:#eff6ff;color:#3b82f6}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:600;white-space:nowrap}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex-shrink:0;user-select:none;letter-spacing:-.02em}
+
+/* ── Overdue Banner ──────────────────────────────────────── */
+.overdue-banner{background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius);padding:10px 14px;display:flex;align-items:flex-start;gap:10px}
+.ob-icon{color:#dc2626;flex-shrink:0;margin-top:1px}
+.ob-title{font-weight:600;color:#b91c1c;font-size:12px;margin-bottom:3px}
+.ob-items{display:flex;gap:6px;flex-wrap:wrap}
+.ob-chip{background:#fecaca;color:#b91c1c;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:500;cursor:pointer}
+.ob-chip:hover{background:#fca5a5}
+.ob-dismiss{margin-left:auto;color:#b91c1c;flex-shrink:0;min-height:32px;border:1px solid #fecaca;background:#fff;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;gap:6px;font-size:11px;font-weight:700;cursor:pointer}
+.ob-dismiss:hover{color:#991b1b;background:#fee2e2!important;border-color:#fca5a5}
+.ob-dismiss svg{width:14px;height:14px}
+
+/* ── Filter Bar ──────────────────────────────────────────── */
+.filter-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;box-shadow:var(--shadow)}
+.fi{border:1px solid var(--border);border-radius:var(--radius-xs);padding:5px 8px;font-size:12px;background:var(--surface);color:var(--text);outline:none;font-family:inherit}
+.fi:focus{border-color:#93c5fd;box-shadow:0 0 0 2px #dbeafe}
+.fi-text{width:150px}
+.fi-label{font-size:11px;font-weight:500;color:var(--muted)}
+
+/* ── Kanban ──────────────────────────────────────────────── */
+.kanban-wrap{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.kcol{width:232px;flex-shrink:0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface)}
+.kcol-hdr{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kcol-hdr-name{color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;line-height:1.3}
+.kcol-hdr-n{background:rgba(255,255,255,.28);color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.kcol-body{flex:1;padding:7px;display:flex;flex-direction:column;gap:7px;min-height:340px;transition:background .15s}
+.kcol-body.drag-over{background:#eff6ff}
+.kcol-empty{flex:1;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:11px;border:2px dashed #e2e8f0;border-radius:8px;min-height:70px;padding:12px;text-align:center}
+
+/* Kanban card */
+.kcard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:grab;transition:transform .12s,box-shadow .12s,border-color .1s;user-select:none;border-left-width:3px;position:relative}
+.kcard:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.kcard:hover .kcard-footer{opacity:1}
+.kcard.dragging{opacity:.4;cursor:grabbing}
+.kcard.overdue{background:#fff8f8;border-color:#fca5a5;border-left-color:#ef4444!important}
+.kcard[data-pri="High"]{border-left-color:#ef4444}
+.kcard[data-pri="Medium"]{border-left-color:#f59e0b}
+.kcard[data-pri="Low"]{border-left-color:#22c55e}
+.kcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin-bottom:4px}
+.kcard-client{font-weight:700;font-size:12px;color:#0f172a;line-height:1.3;flex:1;min-width:0}
+.kcard-row2{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.kcard-analysts{display:flex;align-items:center;gap:2px}
+.kcard-due{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.kcard-due.overdue{color:#dc2626;font-weight:600}
+.kcard-due.today{color:#ea580c;font-weight:600}
+.kcard-expand{display:none;margin-top:7px;padding-top:7px;border-top:1px solid var(--border-light)}
+.kcard-expand.open{display:block}
+.kcard-expand-meta{font-size:11px;color:var(--faint);margin-bottom:6px}
+.kcard-expand-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px}
+.kef-label{font-size:10px;color:var(--faint)}
+.kef-val{font-size:11px;font-weight:500;color:#374151}
+.kcard-notes{font-size:11px;color:var(--muted);font-style:italic;margin-top:3px}
+.kcard-footer{display:flex;align-items:center;gap:2px;margin-top:6px;padding-top:5px;border-top:1px solid var(--border-light);opacity:0;transition:opacity .1s}
+.kcard-next{margin-left:auto;display:flex;align-items:center;gap:3px;font-size:11px;color:var(--primary);font-weight:500;background:none;border:none;cursor:pointer;padding:2px 5px;border-radius:4px;transition:background .1s}
+.kcard-next:hover{background:#eff6ff}
+
+/* ── Calendar ────────────────────────────────────────────── */
+.cal-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--border-light)}
+.cal-nav-title{font-weight:700;font-size:14px;color:#0f172a}
+.cal-legend{display:flex;gap:12px;flex-wrap:wrap;padding:7px 16px;border-bottom:1px solid var(--border-light);background:#fafbfc;align-items:center}
+.cal-legend-note{font-size:11px;color:var(--muted);font-weight:500}
+.cal-li{display:flex;align-items:center;gap:4px;font-size:11px;color:#475569}
+.cal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cal-grid-hdr{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--border-light)}
+.cal-day-hdr{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding:6px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-cell{border-bottom:1px solid var(--border-light);border-right:1px solid var(--border-light);padding:5px;min-height:95px;transition:background .1s}
+.cal-cell.empty{background:#fafbfc}
+.cal-cell:hover:not(.empty){background:#fafbfc}
+.cal-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:600;color:#374151;margin-bottom:3px}
+.cal-num.today{background:var(--primary);color:#fff}
+.cal-ev{display:flex;align-items:center;gap:3px;border-radius:3px;padding:1px 4px;margin-bottom:2px;cursor:pointer;transition:opacity .1s}
+.cal-ev:hover{opacity:.8}
+.cal-ev-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.cal-ev-text{font-size:10px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px}
+.cal-more{font-size:10px;color:var(--faint);padding:0 4px}
+
+/* ── Workload ────────────────────────────────────────────── */
+.wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:12px}
+.wcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.wcard.overloaded{border-color:#fca5a5;background:#fff8f8}
+.wcard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.wcard-id{display:flex;align-items:center;gap:10px}
+.wcard-name{font-weight:700;color:#0f172a;font-size:13px}
+.wcard-sub{font-size:11px;color:var(--muted)}
+.wcard-tags{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.wtag{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:3px 7px;border-radius:6px}
+.wtag-red{background:#fee2e2;color:#b91c1c}
+.wtag-orange{background:#fff7ed;color:#c2410c}
+/* capacity bar */
+.cap-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cap-track{flex:1;height:8px;background:var(--border-light);border-radius:99px;overflow:hidden}
+.cap-fill{height:8px;border-radius:99px;transition:width .4s}
+.cap-label{font-size:11px;color:var(--muted);white-space:nowrap;min-width:50px;text-align:right}
+/* stage breakdown */
+.stage-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+/* report list */
+.wr-list{border-top:1px solid var(--border-light);padding-top:7px;display:flex;flex-direction:column;gap:4px}
+.wr-row{display:flex;align-items:center;justify-content:space-between;padding:4px 7px;border-radius:6px;background:#fafbfc;gap:6px}
+.wr-row.overdue{background:#fff5f5}
+.wr-left{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;flex:1}
+.wr-name{font-weight:600;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.wr-role{font-size:10px;color:var(--faint);flex-shrink:0}
+
+/* ── Analytics ───────────────────────────────────────────── */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.analytics-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.analytics-title{font-weight:700;font-size:13px;color:#0f172a;margin-bottom:14px}
+
+/* pipeline funnel bars */
+.pf-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pf-label{width:110px;font-size:11px;color:var(--muted);text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-track{flex:1;height:22px;background:var(--border-light);border-radius:4px;overflow:hidden;position:relative}
+.pf-fill{height:22px;border-radius:4px;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:700;color:#fff;transition:width .5s ease;white-space:nowrap;overflow:hidden;min-width:24px}
+.pf-pct{font-size:11px;color:var(--muted);min-width:36px}
+
+/* analyst bars */
+.ab-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.ab-av{flex-shrink:0}
+.ab-track{flex:1;height:14px;background:var(--border-light);border-radius:99px;overflow:hidden}
+.ab-fill{height:14px;border-radius:99px;transition:width .4s}
+.ab-count{font-size:11px;font-weight:600;color:var(--muted);min-width:50px}
+
+/* priority donut placeholder → simple bar */
+.pri-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.pri-label{width:60px;font-size:11px;color:var(--muted)}
+.pri-bar{flex:1;height:12px;border-radius:99px;overflow:hidden;background:var(--border-light)}
+.pri-fill{height:12px;border-radius:99px;transition:width .4s}
+.pri-n{font-size:11px;font-weight:600;color:var(--muted);min-width:24px}
+
+/* quarter summary */
+.qs-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-light)}
+.qs-row:last-child{border-bottom:none}
+.qs-q{font-weight:600;color:#374151;font-size:12px}
+.qs-counts{display:flex;gap:6px}
+.qs-chip{font-size:11px;padding:1px 7px;border-radius:99px;font-weight:500}
+
+/* ── Table ───────────────────────────────────────────────── */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.table-meta{padding:8px 14px;border-bottom:1px solid var(--border-light);font-size:11px;color:var(--muted);background:#fafbfc;display:flex;align-items:center;justify-content:space-between}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:#f8fafc;border-bottom:1px solid var(--border)}
+th{padding:8px 12px;text-align:left;font-weight:600;color:#475569;white-space:nowrap;cursor:pointer;user-select:none;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+th:hover{background:#f1f5f9}
+th.nosort{cursor:default}
+th.nosort:hover{background:#f8fafc}
+td{padding:9px 12px;border-bottom:1px solid var(--border-light);vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .08s}
+tbody tr:hover td{background:#fafbfc}
+tbody tr.overdue td{background:#fff8f8}
+tbody tr.overdue:hover td{background:#fef2f2}
+tbody tr.expanded td{background:#f0f9ff!important}
+.exp-row td{background:#f0f9ff!important;border-bottom:1px solid var(--border)}
+.exp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:3px 2px}
+.exp-fl{font-size:10px;color:var(--faint);margin-bottom:1px}
+.exp-fv{font-size:12px;font-weight:500;color:#374151}
+.sort-arrow{display:inline-flex;vertical-align:middle;margin-left:3px;color:var(--primary)}
+.td-client{font-weight:600;color:#0f172a}
+.td-warn{color:#dc2626;font-weight:700;font-size:10px;margin-left:4px}
+.analyst-link{display:flex;align-items:center;gap:5px;cursor:pointer;border-radius:5px;padding:2px 4px;transition:background .1s}
+.analyst-link:hover{background:#eff6ff}
+
+/* ── Modals ──────────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;backdrop-filter:blur(2px)}
+.modal{background:var(--surface);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.18);width:100%;overflow:hidden}
+.modal-sm{max-width:380px}
+.modal-md{max-width:560px;max-height:90vh;overflow-y:auto}
+.modal-hdr{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 20px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2}
+.modal-hdr-t{font-weight:700;font-size:14px;color:#0f172a}
+.modal-hdr-s{font-size:11px;color:var(--faint);margin-top:1px}
+.modal-body{padding:18px 20px;display:flex;flex-direction:column;gap:13px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:13px 20px;border-top:1px solid var(--border-light)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.ff{display:flex;flex-direction:column;gap:4px}
+.ff.full{grid-column:1/-1}
+.fl{font-size:11px;font-weight:500;color:#475569}
+.fl .req{color:#ef4444;margin-left:2px}
+.fi2{border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;font-size:13px;color:var(--text);background:var(--surface);outline:none;font-family:inherit;width:100%;transition:border-color .1s}
+.fi2:focus{border-color:#93c5fd;box-shadow:0 0 0 2px #dbeafe}
+.form-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding-top:4px;padding-bottom:2px;border-top:1px solid var(--border-light)}
+.pri-btns{display:flex;gap:6px}
+.pri-btn{padding:6px 14px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:#64748b;transition:all .1s;font-family:inherit}
+.pri-btn.sel-High{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+.pri-btn.sel-Medium{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.pri-btn.sel-Low{background:#dcfce7;color:#166534;border-color:#86efac}
+.analyst-opt{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);cursor:pointer;font-size:12px;color:#374151;transition:all .1s;background:var(--surface)}
+.analyst-opt:hover{background:#f8fafc}
+.analyst-opt.sel{border-color:var(--primary);background:#eff6ff;color:#1d4ed8}
+.analyst-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
+.delete-ring{width:42px;height:42px;border-radius:50%;background:#fee2e2;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.team-row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.import-note{padding:12px 14px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;color:#1e3a8a;font-size:12px;line-height:1.55}
+.import-note strong{color:#1d4ed8}
+.import-actions{display:flex;gap:8px;flex-wrap:wrap}
+.import-template{padding:10px 12px;border:1px dashed var(--border);border-radius:10px;background:#fafbfc;font-size:12px;color:#475569}
+.import-template code{font-size:11px}
+.help-list{display:flex;flex-direction:column;gap:10px;font-size:12px;color:#475569}
+.help-item{padding:10px 12px;border:1px solid var(--border-light);border-radius:10px;background:#fafbfc}
+.focus-pulse td,.focus-pulse{animation:focusPulse 1.6s ease}
+@keyframes focusPulse{
+  0%{box-shadow:inset 0 0 0 9999px rgba(37,99,235,.14)}
+  100%{box-shadow:inset 0 0 0 9999px rgba(37,99,235,0)}
+}
+
+/* ── Toast ───────────────────────────────────────────────── */
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:7px;z-index:200}
+.toast{padding:10px 16px;border-radius:9px;color:#fff;font-size:12px;font-weight:500;opacity:0;transform:translateY(6px);transition:all .22s;pointer-events:none;max-width:280px;box-shadow:var(--shadow-md)}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast-ok{background:#1e293b}
+.toast-err{background:#dc2626}
+.toast-warn{background:#d97706}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast-wrap" id="toasts"></div>
+<input id="import-file" type="file" accept=".csv,.tsv,.xlsx,.xls,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+<script src="./config.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════
+const STAGES = ['Initial Template Ready','First Review Done','Peer Review','Finalize','Sent to Consultant'];
+const SM = { // Stage Meta
+  'Initial Template Ready': {hdr:'#2563eb',bg:'#dbeafe',text:'#1e40af',short:'Template'},
+  'First Review Done':      {hdr:'#ca8a04',bg:'#fef9c3',text:'#854d0e',short:'1st Review'},
+  'Peer Review':            {hdr:'#9333ea',bg:'#f3e8ff',text:'#6b21a8',short:'Peer Rev'},
+  'Finalize':               {hdr:'#ea580c',bg:'#ffedd5',text:'#9a3412',short:'Finalize'},
+  'Sent to Consultant':     {hdr:'#16a34a',bg:'#dcfce7',text:'#14532d',short:'Sent'},
+};
+const PM = {High:{bg:'#fee2e2',text:'#b91c1c'},Medium:{bg:'#fef3c7',text:'#92400e'},Low:{bg:'#dcfce7',text:'#166534'}};
+const AP = ['#3b82f6','#10b981','#8b5cf6','#f59e0b','#ec4899','#06b6d4','#84cc16','#f43f5e'];
+const QS = ['Q1 2025','Q2 2025','Q3 2025','Q4 2025','Q1 2026','Q2 2026','Q3 2026','Q4 2026'];
+const DEFAULT_TEAM = ['Analyst1','Analyst2','Analyst3','Analyst4','Analyst5'];
+const _td = new Date();
+const TODAY = `${_td.getFullYear()}-${String(_td.getMonth()+1).padStart(2,'0')}-${String(_td.getDate()).padStart(2,'0')}`;
+const OVERLOAD = 8;
+const TABS = [
+  {id:'kanban',   label:'Kanban Board'},
+  {id:'calendar', label:'Calendar'},
+  {id:'workload', label:'Workload'},
+  {id:'table',    label:'Table'},
+  {id:'analytics',label:'Analytics'},
+];
+
+// ══════════════════════════════════════════════════════════
+// SAMPLE DATA
+// ══════════════════════════════════════════════════════════
+const SAMPLE = [
+  {id:'s1', client:'Maple Capital Group',     consultant:'Sarah Chen',   quarter:'Q1 2026',primaryAnalyst:'Analyst1',backupAnalyst:'Analyst2',stage:'Initial Template Ready',dueDate:'2026-04-15',firstReviewDate:'2026-04-05',peerReviewDate:'2026-04-08',finalizeDate:'2026-04-12',sentDate:'',          priority:'High',  notes:'New reporting format this quarter — coordinate with Sarah before first draft.'},
+  {id:'s2', client:'Thornton Wealth Mgmt',    consultant:'James Park',   quarter:'Q1 2026',primaryAnalyst:'Analyst2',backupAnalyst:'Analyst1',stage:'First Review Done',      dueDate:'2026-04-10',firstReviewDate:'2026-03-28',peerReviewDate:'2026-04-02',finalizeDate:'2026-04-07',sentDate:'',          priority:'High',  notes:'CFO reviewing personally — double-check all AUM figures.'},
+  {id:'s3', client:'Pacific Ridge Partners',  consultant:'Linda Torres', quarter:'Q1 2026',primaryAnalyst:'Analyst1',backupAnalyst:'Analyst3',stage:'Peer Review',            dueDate:'2026-04-08',firstReviewDate:'2026-03-25',peerReviewDate:'2026-04-01',finalizeDate:'2026-04-05',sentDate:'',          priority:'Medium',notes:''},
+  {id:'s4', client:'Sunrise Investment Fund', consultant:'Robert Kim',   quarter:'Q1 2026',primaryAnalyst:'Analyst3',backupAnalyst:'Analyst4',stage:'Finalize',               dueDate:'2026-04-05',firstReviewDate:'2026-03-20',peerReviewDate:'2026-03-26',finalizeDate:'2026-04-02',sentDate:'',          priority:'High',  notes:'Client requested additional charts on performance attribution (p.4).'},
+  {id:'s5', client:'Horizon Family Office',   consultant:'Sarah Chen',   quarter:'Q1 2026',primaryAnalyst:'Analyst2',backupAnalyst:'Analyst5',stage:'Sent to Consultant',     dueDate:'2026-03-28',firstReviewDate:'2026-03-10',peerReviewDate:'2026-03-15',finalizeDate:'2026-03-22',sentDate:'2026-03-27',priority:'Medium',notes:'Delivered on time. Client acknowledged receipt.'},
+  {id:'s6', client:'Cascade Private Equity',  consultant:'Michael Wong', quarter:'Q1 2026',primaryAnalyst:'Analyst4',backupAnalyst:'Analyst2',stage:'Initial Template Ready', dueDate:'2026-04-20',firstReviewDate:'2026-04-10',peerReviewDate:'2026-04-14',finalizeDate:'2026-04-17',sentDate:'',          priority:'Low',   notes:''},
+  {id:'s7', client:'Summit Asset Management', consultant:'James Park',   quarter:'Q1 2026',primaryAnalyst:'Analyst3',backupAnalyst:'Analyst1',stage:'First Review Done',      dueDate:'2026-04-12',firstReviewDate:'2026-04-01',peerReviewDate:'2026-04-05',finalizeDate:'2026-04-09',sentDate:'',          priority:'Medium',notes:'Waiting on updated AUM figures from client.'},
+  {id:'s8', client:'Redwood Pension Fund',    consultant:'Linda Torres', quarter:'Q1 2026',primaryAnalyst:'Analyst5',backupAnalyst:'Analyst3',stage:'Peer Review',            dueDate:'2026-04-03',firstReviewDate:'2026-03-26',peerReviewDate:'2026-03-31',finalizeDate:'2026-04-01',sentDate:'',          priority:'High',  notes:'Compliance section requires extra legal review.'},
+  {id:'s9', client:'Clearwater Endowment',    consultant:'Robert Kim',   quarter:'Q1 2026',primaryAnalyst:'Analyst4',backupAnalyst:'Analyst2',stage:'Finalize',               dueDate:'2026-04-01',firstReviewDate:'2026-03-18',peerReviewDate:'2026-03-24',finalizeDate:'2026-03-29',sentDate:'',          priority:'High',  notes:''},
+  {id:'s10',client:'Blue Peak Capital',        consultant:'Michael Wong', quarter:'Q1 2026',primaryAnalyst:'Analyst1',backupAnalyst:'Analyst4',stage:'Initial Template Ready', dueDate:'2026-04-25',firstReviewDate:'2026-04-15',peerReviewDate:'2026-04-19',finalizeDate:'2026-04-22',sentDate:'',          priority:'Low',   notes:''},
+  {id:'s11',client:'Northern Trust Corp',      consultant:'Sarah Chen',   quarter:'Q2 2026',primaryAnalyst:'Analyst5',backupAnalyst:'Analyst1',stage:'Initial Template Ready', dueDate:'2026-07-15',firstReviewDate:'2026-07-05',peerReviewDate:'2026-07-09',finalizeDate:'2026-07-12',sentDate:'',          priority:'Medium',notes:'Q2 — early start requested by client.'},
+  {id:'s12',client:'Granite State Fund',       consultant:'James Park',   quarter:'Q1 2026',primaryAnalyst:'Analyst2',backupAnalyst:'Analyst3',stage:'First Review Done',      dueDate:'2026-03-25',firstReviewDate:'2026-03-15',peerReviewDate:'2026-03-20',finalizeDate:'2026-03-23',sentDate:'',          priority:'High',  notes:'BLOCKED — waiting on manager sign-off before peer review.'},
+  {id:'s13',client:'Riverside Ventures',       consultant:'Linda Torres', quarter:'Q1 2026',primaryAnalyst:'Analyst3',backupAnalyst:'Analyst5',stage:'Peer Review',            dueDate:'2026-03-28',firstReviewDate:'2026-03-18',peerReviewDate:'2026-03-24',finalizeDate:'2026-03-27',sentDate:'',          priority:'Medium',notes:'Awaiting compliance sign-off — escalate if no response by EOD.'},
+  {id:'s14',client:'Sterling Portfolio Mgmt',  consultant:'Robert Kim',   quarter:'Q2 2026',primaryAnalyst:'Analyst4',backupAnalyst:'Analyst1',stage:'Initial Template Ready', dueDate:'2026-07-20',firstReviewDate:'2026-07-10',peerReviewDate:'2026-07-14',finalizeDate:'2026-07-17',sentDate:'',          priority:'Low',   notes:''},
+  {id:'s15',client:'Valley Oak Trust',         consultant:'Michael Wong', quarter:'Q1 2026',primaryAnalyst:'Analyst1',backupAnalyst:'Analyst2',stage:'Finalize',               dueDate:'2026-03-30',firstReviewDate:'2026-03-20',peerReviewDate:'2026-03-25',finalizeDate:'2026-03-28',sentDate:'',          priority:'High',  notes:'Due today — finalize and send immediately.'},
+];
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let S = {
+  reports:[], team:[...DEFAULT_TEAM],
+  tab:'kanban',
+  filters:{client:'',quarter:'',analyst:'',stage:'',priority:''},
+  modal:null,
+  calYear:2026, calMonth:2, calView:'month', calFocusAnalyst:'',
+  sortCol:'dueDate', sortDir:'asc',
+  dragId:null, expandedId:null,
+  expandedCard:null, // for kanban card expansion
+  formPri:'Medium',
+  reP:'', reB:'',
+  importMode:'replace',
+  importText:'',
+  importFileName:'',
+  pendingFocusId:null,
+  storageMode:'local',
+  syncing:false,
+  bannerDismissed:false,
+};
+
+// ══════════════════════════════════════════════════════════
+// BACKEND / PERSIST
+// ══════════════════════════════════════════════════════════
+const CFG = window.REPORT_TRACKER_CONFIG || {};
+const DB = { client:null, channel:null, connected:false, syncing:false };
+
+const persistLocal = () => {
+  try{localStorage.setItem('rtr_v2',JSON.stringify({r:S.reports,t:S.team}));}catch(e){}
+};
+const hydrateLocal = () => {
+  try{
+    const d = JSON.parse(localStorage.getItem('rtr_v2')||'{}');
+    if(d.r?.length) S.reports=d.r;
+    if(d.t?.length) S.team=d.t;
+  }catch(e){}
+};
+const persist = () => persistLocal();
+const reportToRow = r => ({
+  id:r.id,
+  client:r.client,
+  consultant:r.consultant,
+  quarter:r.quarter,
+  primary_analyst:r.primaryAnalyst,
+  backup_analyst:r.backupAnalyst || '',
+  stage:r.stage,
+  due_date:r.dueDate || null,
+  first_review_date:r.firstReviewDate || null,
+  peer_review_date:r.peerReviewDate || null,
+  finalize_date:r.finalizeDate || null,
+  sent_date:r.sentDate || null,
+  priority:r.priority,
+  notes:r.notes || '',
+});
+const rowToReport = row => ({
+  id:row.id,
+  client:row.client || '',
+  consultant:row.consultant || '',
+  quarter:row.quarter || '',
+  primaryAnalyst:row.primary_analyst || '',
+  backupAnalyst:row.backup_analyst || '',
+  stage:row.stage || STAGES[0],
+  dueDate:row.due_date || '',
+  firstReviewDate:row.first_review_date || '',
+  peerReviewDate:row.peer_review_date || '',
+  finalizeDate:row.finalize_date || '',
+  sentDate:row.sent_date || '',
+  priority:row.priority || 'Medium',
+  notes:row.notes || '',
+});
+async function syncFromBackend(showToastOnFail=false) {
+  if(!DB.client || DB.syncing) return;
+  DB.syncing = true;
+  S.syncing = true;
+  try{
+    const [{data:reportRows,error:reportErr},{data:teamRows,error:teamErr}] = await Promise.all([
+      DB.client.from('reports').select('*').order('due_date',{ascending:true, nullsFirst:false}),
+      DB.client.from('team_members').select('*').order('sort_order',{ascending:true}),
+    ]);
+    if(reportErr) throw reportErr;
+    if(teamErr) throw teamErr;
+    if(reportRows?.length){
+      S.reports = reportRows.map(rowToReport);
+    }
+    if(teamRows?.length){
+      S.team = teamRows.map(r => r.name).filter(Boolean);
+    }
+    if(!reportRows?.length && !teamRows?.length){
+      await seedBackend();
+    }
+    persistLocal();
+  }catch(err){
+    S.storageMode = 'local';
+    DB.connected = false;
+    if(showToastOnFail) toast('Cloud sync unavailable, using local data','warn');
+  }finally{
+    DB.syncing = false;
+    S.syncing = false;
+  }
+}
+async function upsertReportRemote(report) {
+  if(!DB.client) return;
+  const {error} = await DB.client.from('reports').upsert(reportToRow(report));
+  if(error) throw error;
+}
+async function deleteReportRemote(id) {
+  if(!DB.client) return;
+  const {error} = await DB.client.from('reports').delete().eq('id', id);
+  if(error) throw error;
+}
+async function saveTeamRemote(team) {
+  if(!DB.client) return;
+  const {error:delError} = await DB.client.from('team_members').delete().neq('name', '');
+  if(delError) throw delError;
+  if(team.length){
+    const rows = team.map((name, i) => ({name, sort_order:i}));
+    const {error:addError} = await DB.client.from('team_members').insert(rows);
+    if(addError) throw addError;
+  }
+}
+async function replaceReportsRemote(reports) {
+  if(!DB.client) return;
+  const {error:delError} = await DB.client.from('reports').delete().neq('id', '');
+  if(delError) throw delError;
+  if(reports.length){
+    const {error:addError} = await DB.client.from('reports').insert(reports.map(reportToRow));
+    if(addError) throw addError;
+  }
+}
+async function seedBackend() {
+  if(!DB.client) return;
+  await replaceReportsRemote(JSON.parse(JSON.stringify(SAMPLE)));
+  await saveTeamRemote([...DEFAULT_TEAM]);
+  S.reports = JSON.parse(JSON.stringify(SAMPLE));
+  S.team = [...DEFAULT_TEAM];
+}
+async function initBackend() {
+  hydrateLocal();
+  let cfg = window.REPORT_TRACKER_CONFIG || {};
+  if(!cfg.supabaseUrl) {
+    try {
+      const r = await fetch('/api/config');
+      if(r.ok) cfg = await r.json();
+    } catch(e) {}
+  }
+  if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
+  try{
+    const mod = await import('https://esm.sh/@supabase/supabase-js@2');
+    DB.client = mod.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {auth:{persistSession:false}});
+    S.storageMode = 'cloud';
+    DB.connected = true;
+    await syncFromBackend(true);
+    DB.channel = DB.client
+      .channel('report-tracker-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'reports'}, async () => { await syncFromBackend(); render(); })
+      .on('postgres_changes',{event:'*',schema:'public',table:'team_members'}, async () => { await syncFromBackend(); render(); })
+      .subscribe();
+  }catch(err){
+    S.storageMode = 'local';
+    DB.connected = false;
+    toast('Supabase not connected, using local data','warn');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════════
+let _n = Date.now();
+const genId = () => `r${++_n}`;
+const isOverdue  = r => r.stage!=='Sent to Consultant' && r.dueDate && r.dueDate<TODAY;
+const isDueToday = r => r.stage!=='Sent to Consultant' && r.dueDate===TODAY;
+const nextStage  = s => STAGES[Math.min(STAGES.indexOf(s)+1,STAGES.length-1)];
+const fmt = d => d ? d.split('-').slice(1).join('/').replace(/^0/,'').replace('/0','/') : '—';
+const fmtFull = d => { if(!d)return'—'; const[y,m,dd]=d.split('-'); return `${m}/${dd}/${y}`; };
+const acolor = name => { const i=S.team.indexOf(name); return AP[i>=0?i%AP.length:0]||'#94a3b8'; };
+const ini = name => { if(!name)return'?'; const w=name.trim().split(/\s+/); return w.length>=2?(w[0][0]+w[1][0]).toUpperCase():name.slice(0,2).toUpperCase(); };
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const av = (name,size=24) => `<span class="avatar" style="width:${size}px;height:${size}px;line-height:${size}px;font-size:${Math.round(size*.38)}px;background:${acolor(name)}" title="${esc(name)}">${esc(ini(name))}</span>`;
+const badge = (text,m) => `<span class="badge" style="background:${m.bg};color:${m.text}">${esc(text)}</span>`;
+const slug = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const pad2 = n => String(n).padStart(2,'0');
+const parseDateValue = v => {
+  const raw = String(v||'').trim();
+  if(!raw) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  if(/^\d{5}$/.test(raw)){
+    const serial = Number(raw);
+    const base = new Date(Date.UTC(1899,11,30));
+    base.setUTCDate(base.getUTCDate() + serial);
+    return `${base.getUTCFullYear()}-${pad2(base.getUTCMonth()+1)}-${pad2(base.getUTCDate())}`;
+  }
+  const slash = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+  if(slash){
+    const year = slash[3].length===2 ? `20${slash[3]}` : slash[3];
+    return `${year}-${pad2(slash[1])}-${pad2(slash[2])}`;
+  }
+  const d = new Date(raw);
+  if(Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+};
+const normalizeStage = v => {
+  const raw = String(v||'').trim();
+  if(!raw) return 'Initial Template Ready';
+  const key = slug(raw);
+  const found = STAGES.find(stage => slug(stage)===key || slug(SM[stage].short)===key);
+  return found || 'Initial Template Ready';
+};
+const normalizePriority = v => {
+  const raw = String(v||'').trim().toLowerCase();
+  if(raw==='high') return 'High';
+  if(raw==='low') return 'Low';
+  return 'Medium';
+};
+const quarterFromDate = d => {
+  if(!d) return '';
+  const [y,m] = d.split('-').map(Number);
+  if(!y || !m) return '';
+  return `Q${Math.floor((m-1)/3)+1} ${y}`;
+};
+const downloadTextFile = (filename, content, type='text/plain') => {
+  const blob = new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+const isExcelFile = file => /\.(xlsx|xls|xlsm)$/i.test(file?.name || '');
+async function workbookToDelimitedText(file) {
+  if(!window.XLSX) throw new Error('Excel import library not loaded yet. Refresh and try again.');
+  const data = await file.arrayBuffer();
+  const wb = window.XLSX.read(data);
+  const sheetName = wb.SheetNames.find(name => {
+    const ws = wb.Sheets[name];
+    const ref = ws && ws['!ref'];
+    return !!ref && ref !== 'A1';
+  }) || wb.SheetNames[0];
+  if(!sheetName) throw new Error('No worksheet found in the Excel file.');
+  const ws = wb.Sheets[sheetName];
+  return window.XLSX.utils.sheet_to_csv(ws, {blankrows:false});
+}
+function parseDelimited(text) {
+  const src = String(text||'').replace(/\r\n/g,'\n').trim();
+  if(!src) return [];
+  const delimiter = src.includes('\t') ? '\t' : ',';
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  for(let i=0;i<src.length;i++){
+    const ch = src[i];
+    if(ch === '"'){
+      if(inQuotes && src[i+1] === '"'){ cell += '"'; i++; }
+      else inQuotes = !inQuotes;
+      continue;
+    }
+    if(ch === delimiter && !inQuotes){ row.push(cell); cell=''; continue; }
+    if(ch === '\n' && !inQuotes){ row.push(cell); rows.push(row); row=[]; cell=''; continue; }
+    cell += ch;
+  }
+  row.push(cell);
+  rows.push(row);
+  return rows.filter(r => r.some(v => String(v||'').trim()));
+}
+function mapImportRow(headers, row) {
+  const aliases = {
+    client:['client','clientname','client','reportname','report','fund','account'],
+    consultant:['consultant','consultantname','leadconsultant','advisor','relationshipmanager'],
+    quarter:['quarter','reportquarter','period'],
+    primaryAnalyst:['primaryanalyst','canadaanalyst','analyst','owner','primaryowner'],
+    backupAnalyst:['backupanalyst','canadapeer','backup','secondaryanalyst','secondaryowner'],
+    backupConsultant:['backupconsultant'],
+    stage:['stage','status','pipeline','step'],
+    dueDate:['duedate','due','deadline'],
+    firstReviewDate:['firstreviewdate','firstreview','review1date','firstdraftreview'],
+    peerReviewDate:['peerreviewdate','peerreview','secondreviewdate'],
+    finalizeDate:['finalizedate','finalize','finalreviewdate'],
+    sentDate:['sentdate','sent','delivereddate'],
+    priority:['priority','urgency'],
+    notes:['notes','note','comments','comment','remarks'],
+    region:['region'],
+    mercerCode:['6digitmerceronecode','merceronecode','code'],
+    directToConsultant:['directtoconsultantyesno','directtoconsultant'],
+    dataRequestTeam:['datarequestteam'],
+    type:['type'],
+    format:['format'],
+  };
+  const idx = {};
+  headers.forEach((h,i) => { idx[slug(h)] = i; });
+  const pick = key => {
+    const match = aliases[key].find(a => idx[a] != null);
+    return match != null ? row[idx[match]] : '';
+  };
+  const dueDate = parseDateValue(pick('dueDate'));
+  const backupAnalyst = String(pick('backupAnalyst')||'').trim();
+  const backupConsultant = String(pick('backupConsultant')||'').trim();
+  const extraNotes = [
+    ['Region', pick('region')],
+    ['Mercer One Code', pick('mercerCode')],
+    ['Backup Consultant', backupConsultant],
+    ['Direct to Consultant', pick('directToConsultant')],
+    ['Data Request Team', pick('dataRequestTeam')],
+    ['Type', pick('type')],
+    ['Format', pick('format')],
+  ]
+    .filter(([,v]) => String(v||'').trim())
+    .map(([k,v]) => `${k}: ${String(v).trim()}`);
+  const manualNotes = String(pick('notes')||'').trim();
+  const combinedNotes = [manualNotes, ...extraNotes].filter(Boolean).join(' | ');
+  return {
+    id:genId(),
+    client:String(pick('client')||'').trim(),
+    consultant:String(pick('consultant')||'').trim(),
+    quarter:String(pick('quarter')||'').trim() || quarterFromDate(dueDate) || 'Q1 2026',
+    primaryAnalyst:String(pick('primaryAnalyst')||'').trim() || 'Unassigned',
+    backupAnalyst,
+    stage:normalizeStage(pick('stage')),
+    dueDate,
+    firstReviewDate:parseDateValue(pick('firstReviewDate')),
+    peerReviewDate:parseDateValue(pick('peerReviewDate')),
+    finalizeDate:parseDateValue(pick('finalizeDate')),
+    sentDate:parseDateValue(pick('sentDate')),
+    priority:normalizePriority(pick('priority')),
+    notes:combinedNotes,
+  };
+}
+async function importReports(text, mode='replace') {
+  const rows = parseDelimited(text);
+  if(rows.length < 2) throw new Error('Add a header row and at least one report row.');
+  const [headers, ...body] = rows;
+  const mapped = body.map(row => mapImportRow(headers, row)).filter(r => r.client);
+  if(!mapped.length) throw new Error('No valid rows found. Make sure there is a Client column.');
+  const names = new Set(mode==='replace' ? [] : S.team);
+  mapped.forEach(r => {
+    if(r.primaryAnalyst) names.add(r.primaryAnalyst);
+    if(r.backupAnalyst) names.add(r.backupAnalyst);
+  });
+  S.reports = mode === 'replace' ? mapped : [...S.reports, ...mapped];
+  S.team = [...names].filter(Boolean);
+  S.importText = '';
+  S.importFileName = '';
+  S.modal = null;
+  S.tab = 'table';
+  S.filters = {client:'',quarter:'',analyst:'',stage:'',priority:''};
+  S.sortCol = 'dueDate';
+  S.sortDir = 'asc';
+  if(DB.client){
+    await replaceReportsRemote(S.reports);
+    await saveTeamRemote(S.team);
+  }
+  persist();
+  toast(`${mapped.length} report${mapped.length===1?'':'s'} imported`);
+  render();
+}
+const getFiltered = () => {
+  const f=S.filters;
+  return S.reports.filter(r=>{
+    if(f.client   && !r.client.toLowerCase().includes(f.client.toLowerCase())) return false;
+    if(f.quarter  && r.quarter!==f.quarter)   return false;
+    if(f.stage    && r.stage!==f.stage)       return false;
+    if(f.priority && r.priority!==f.priority) return false;
+    if(f.analyst  && r.primaryAnalyst!==f.analyst && r.backupAnalyst!==f.analyst) return false;
+    return true;
+  });
+};
+const emptyR = () => ({id:genId(),client:'',consultant:'',quarter:'Q1 2026',primaryAnalyst:S.team[0]||'',backupAnalyst:'',stage:'Initial Template Ready',dueDate:'',firstReviewDate:'',peerReviewDate:'',finalizeDate:'',sentDate:'',priority:'Medium',notes:''});
+function remapTeamReferences(oldTeam, newTeam) {
+  const pairs = oldTeam.map((oldName, i) => ({oldName, newName:(newTeam[i]||'').trim()})).filter(p => p.oldName && p.newName && p.oldName !== p.newName);
+  if(!pairs.length) return;
+  S.reports = S.reports.map(report => {
+    const next = {...report};
+    pairs.forEach(({oldName, newName}) => {
+      if(next.primaryAnalyst === oldName) next.primaryAnalyst = newName;
+      if(next.backupAnalyst === oldName) next.backupAnalyst = newName;
+    });
+    return next;
+  });
+}
+
+const ic = (n,sz=14) => {
+  const p={
+    plus:`<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>`,
+    edit:`<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>`,
+    trash:`<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>`,
+    x:`<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>`,
+    cL:`<polyline points="15 18 9 12 15 6"/>`,cR:`<polyline points="9 18 15 12 9 6"/>`,
+    cU:`<polyline points="18 15 12 9 6 15"/>`,cD:`<polyline points="6 9 12 15 18 9"/>`,
+    user:`<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>`,
+    alert:`<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>`,
+    dl:`<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>`,
+    gear:`<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>`,
+    arr:`<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>`,
+    chk:`<polyline points="20 6 9 17 4 12"/>`,
+    cal:`<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>`,
+    barChart:`<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>`,
+  };
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p[n]||''}</svg>`;
+};
+
+function exportCSV(reps) {
+  const h=['Client','Consultant','Quarter','Primary Analyst','Backup Analyst','Stage','Due Date','First Review Date','Peer Review Date','Finalize Date','Sent Date','Priority','Notes'];
+  const rows=reps.map(r=>[r.client,r.consultant,r.quarter,r.primaryAnalyst,r.backupAnalyst,r.stage,r.dueDate,r.firstReviewDate,r.peerReviewDate,r.finalizeDate,r.sentDate,r.priority,r.notes].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(','));
+  const b=new Blob([[h.join(','),...rows].join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='reports.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function toast(msg, type='ok') {
+  const w = document.getElementById('toasts');
+  if(!w) return;
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  w.appendChild(el);
+  requestAnimationFrame(() => { requestAnimationFrame(() => el.classList.add('show')); });
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2200);
+}
+
+// ══════════════════════════════════════════════════════════
+// HTML BUILDERS
+// ══════════════════════════════════════════════════════════
+
+function buildHeader() {
+  const all=S.reports, total=all.length;
+  const active=all.filter(r=>r.stage!=='Sent to Consultant');
+  const maxCount=Math.max(1,...STAGES.map(s=>all.filter(r=>r.stage===s).length));
+
+  const pipeHtml = STAGES.map(stage=>{
+    const m=SM[stage]; const n=all.filter(r=>r.stage===stage).length;
+    const pct=Math.round((n/Math.max(total,1))*100);
+    const barPct=Math.round((n/maxCount)*100);
+    return `<div class="pipeline-stage">
+      <div class="ps-label">${esc(m.short)}</div>
+      <div class="ps-count" style="color:${m.hdr}">${n}</div>
+      <div class="ps-bar"><div class="ps-fill" style="width:${barPct}%;background:${m.hdr}"></div></div>
+      <div class="ps-sub">${pct}% of total</div>
+    </div>`;
+  }).join('');
+
+  const tabsHtml = TABS.map(t=>`<button class="tab${S.tab===t.id?' active':''}" data-tab="${t.id}">${t.label}</button>`).join('');
+
+  return `<div class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="logo-row">
+          <div class="logo-title">Report Tracker</div>
+          <div class="logo-sub">Finance team — quarterly client reports${S.storageMode==='cloud'?' · Live sync on':''}${S.syncing?' · Syncing…':''}</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-outline" data-action="help">${ic('alert',13)} Setup</button>
+          <button class="btn btn-outline" data-action="team">${ic('gear',13)} Team</button>
+          <button class="btn btn-outline" data-action="template">${ic('dl',13)} Template</button>
+          <button class="btn btn-outline" data-action="import">${ic('plus',13)} Import</button>
+          <button class="btn btn-outline" data-action="export">${ic('dl',13)} Export CSV</button>
+          <button class="btn btn-primary" data-action="add">${ic('plus',13)} Add Report</button>
+        </div>
+      </div>
+      <div class="pipeline">${pipeHtml}</div>
+    </div>
+    <div class="tabs"><div class="tabs-inner">${tabsHtml}</div></div>
+  </div>`;
+}
+
+function buildFilterBar() {
+  const f=S.filters;
+  const quarters=[...new Set(S.reports.map(r=>r.quarter))].sort();
+  const any=Object.values(f).some(Boolean);
+  return `<div class="filter-bar">
+    <span class="fi-label">Filter:</span>
+    <input id="fc" class="fi fi-text" placeholder="Client name..." value="${esc(f.client)}">
+    <select id="fq" class="fi"><option value="">All Quarters</option>${quarters.map(q=>`<option value="${esc(q)}"${f.quarter===q?' selected':''}>${esc(q)}</option>`).join('')}</select>
+    <select id="fa" class="fi"><option value="">All Analysts</option>${S.team.map(a=>`<option value="${esc(a)}"${f.analyst===a?' selected':''}>${esc(a)}</option>`).join('')}</select>
+    <select id="fs" class="fi"><option value="">All Stages</option>${STAGES.map(s=>`<option value="${esc(s)}"${f.stage===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+    <select id="fp" class="fi"><option value="">All Priorities</option>${['High','Medium','Low'].map(p=>`<option value="${p}"${f.priority===p?' selected':''}>${p}</option>`).join('')}</select>
+    ${any?`<button class="btn btn-outline" style="padding:5px 10px;font-size:11px" data-action="clear-f">${ic('x',11)} Clear</button>`:''}
+  </div>`;
+}
+
+function buildBanner(reps) {
+  if(S.bannerDismissed) return '';
+  const od=reps.filter(isOverdue);
+  if(!od.length) return '';
+  const chips=od.slice(0,5).map(r=>`<span class="ob-chip" data-action="focus-report" data-id="${r.id}">${esc(r.client)}</span>`).join('');
+  const more=od.length>5?`<span style="font-size:11px;color:#b91c1c">+${od.length-5} more</span>`:'';
+  return `<div class="overdue-banner">
+    <span class="ob-icon">${ic('alert',16)}</span>
+    <div style="flex:1">
+      <div class="ob-title">${od.length} overdue report${od.length>1?'s':''}</div>
+      <div class="ob-items">${chips}${more}</div>
+    </div>
+    <button class="btn-ghost ob-dismiss" data-action="dismiss-banner" title="Dismiss overdue banner" aria-label="Dismiss overdue banner">${ic('x',14)}<span>Dismiss</span></button>
+  </div>`;
+}
+
+function buildKanban(reps) {
+  const cols = STAGES.map(stage=>{
+    const cards=reps.filter(r=>r.stage===stage); const m=SM[stage];
+    return `<div class="kcol" data-drop-stage="${esc(stage)}">
+      <div class="kcol-hdr" style="background:${m.hdr}">
+        <span class="kcol-hdr-name">${esc(m.short)}</span>
+        <span class="kcol-hdr-n">${cards.length}</span>
+      </div>
+      <div class="kcol-body" data-col-stage="${esc(stage)}">
+        ${cards.length?cards.map(buildKCard).join(''):'<div class="kcol-empty">Drop here</div>'}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="kanban-wrap">${cols}</div>`;
+}
+
+function buildKCard(r) {
+  const over=isOverdue(r), today=isDueToday(r);
+  const isLast=r.stage===STAGES[STAGES.length-1];
+  const exp=S.expandedCard===r.id;
+  const dueClass=over?'overdue':today?'today':'';
+  const dueLabel=over?`${ic('alert',10)} OVERDUE`:today?`Due today`:`Due ${fmt(r.dueDate)}`;
+  const expHtml=exp?`<div class="kcard-expand open">
+    <div class="kcard-expand-meta">${esc(r.consultant)} · ${esc(r.quarter)}</div>
+    <div class="kcard-expand-grid">
+      <div><div class="kef-label">1st Review</div><div class="kef-val">${fmt(r.firstReviewDate)}</div></div>
+      <div><div class="kef-label">Peer Review</div><div class="kef-val">${fmt(r.peerReviewDate)}</div></div>
+      <div><div class="kef-label">Finalize</div><div class="kef-val">${fmt(r.finalizeDate)}</div></div>
+      <div><div class="kef-label">Sent</div><div class="kef-val">${fmt(r.sentDate)}</div></div>
+    </div>
+    ${r.notes?`<div class="kcard-notes">${esc(r.notes)}</div>`:''}
+  </div>`:'';
+  return `<div class="kcard${over?' overdue':''}" draggable="true" data-drag-id="${r.id}" data-pri="${r.priority}" data-expand-card="${r.id}" data-report-row="${r.id}">
+    <div class="kcard-top">
+      <div class="kcard-client">${esc(r.client)}</div>
+      <span class="badge" style="background:${PM[r.priority].bg};color:${PM[r.priority].text};flex-shrink:0;font-size:10px">${r.priority[0]}</span>
+    </div>
+    <div class="kcard-row2">
+      <div class="kcard-analysts">${av(r.primaryAnalyst,18)}${r.backupAnalyst&&r.backupAnalyst!==r.primaryAnalyst?av(r.backupAnalyst,18):''}</div>
+      <div class="kcard-due ${dueClass}">${dueLabel}</div>
+    </div>
+    ${expHtml}
+    <div class="kcard-footer">
+      <button class="icon-btn" data-action="edit" data-id="${r.id}">${ic('edit',12)}</button>
+      <button class="icon-btn blue" data-action="reassign" data-id="${r.id}">${ic('user',12)}</button>
+      <button class="icon-btn red" data-action="del" data-id="${r.id}">${ic('trash',12)}</button>
+      ${!isLast?`<button class="kcard-next" data-action="next" data-id="${r.id}">Next ${ic('arr',11)}</button>`:''}
+    </div>
+  </div>`;
+}
+
+function buildTimeline(reps) {
+  const [ty,tm,td]=TODAY.split('-').map(Number);
+  const todayObj=new Date(ty,tm-1,td);
+  const dow=todayObj.getDay();
+  const weekStart=new Date(todayObj);
+  weekStart.setDate(weekStart.getDate()-dow);
+  const fmtD=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  const weeks=Array.from({length:6},(_,w)=>{
+    const s=new Date(weekStart); s.setDate(s.getDate()+w*7);
+    const e=new Date(s); e.setDate(e.getDate()+6);
+    return{s,e,ss:fmtD(s),es:fmtD(e)};
+  });
+  const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const wkLabel=({s,e})=>{const sm=MO[s.getMonth()],em=MO[e.getMonth()];return sm===em?`${sm} ${s.getDate()}–${e.getDate()}`:`${sm} ${s.getDate()} – ${em} ${e.getDate()}`;};
+  const isCurWk=({ss,es})=>TODAY>=ss&&TODAY<=es;
+  const pressureBg=n=>n>=4?'#fff0f0':n>=3?'#fff7ed':n>=2?'#fffbeb':'';
+  const analysts=S.calFocusAnalyst?S.team.filter(a=>a===S.calFocusAnalyst):S.team;
+
+  const weekHdrs=weeks.map(w=>{
+    const cur=isCurWk(w);
+    return`<th style="padding:8px 10px;text-align:center;font-size:11px;font-weight:${cur?800:600};color:${cur?'var(--primary)':'#475569'};background:${cur?'#eff6ff':'#f8fafc'};border-bottom:2px solid ${cur?'var(--primary)':'var(--border)'};border-right:1px solid var(--border-light);white-space:nowrap;min-width:170px">${wkLabel(w)}${cur?`<br><span style="font-size:9px;font-weight:700;color:var(--primary);letter-spacing:.05em">THIS WEEK</span>`:''}</th>`;
+  }).join('');
+
+  const rowsHtml=analysts.map(analyst=>{
+    const active=S.reports.filter(r=>r.primaryAnalyst===analyst&&r.stage!=='Sent to Consultant');
+    const od=active.filter(isOverdue);
+    const ol=active.length>=OVERLOAD;
+    const cells=weeks.map(w=>{
+      const wr=reps.filter(r=>(r.primaryAnalyst===analyst||(r.backupAnalyst===analyst&&r.primaryAnalyst!==analyst))&&r.dueDate>=w.ss&&r.dueDate<=w.es&&r.stage!=='Sent to Consultant');
+      const chips=wr.map(r=>{
+        const over=isOverdue(r),pm=PM[r.priority],isPri=r.primaryAnalyst===analyst;
+        return`<div data-action="focus-report" data-id="${r.id}" title="${esc(r.client)} · Due ${fmtFull(r.dueDate)}${!isPri?' (backup)':''}" style="display:flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;background:${over?'#fee2e2':pm.bg};border:1px solid ${over?'#fca5a5':'transparent'};cursor:pointer;margin-bottom:3px">
+          <span style="font-size:10px;font-weight:800;color:${over?'#b91c1c':pm.text};flex-shrink:0">${r.priority[0]}</span>
+          <span style="font-size:11px;font-weight:600;color:${over?'#b91c1c':'#374151'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:105px">${esc(r.client.split(' ').slice(0,2).join(' '))}</span>
+          ${!isPri?`<span style="font-size:9px;color:#94a3b8;flex-shrink:0">bk</span>`:''}
+        </div>`;
+      }).join('');
+      const bg=isCurWk(w)?'#f8fffd':pressureBg(wr.length);
+      return`<td style="padding:6px 8px;vertical-align:top;background:${bg};border-bottom:1px solid var(--border-light);border-right:1px solid var(--border-light);min-width:170px">${chips||''}</td>`;
+    }).join('');
+    return`<tr>
+      <td style="padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border-light);vertical-align:middle;position:sticky;left:0;z-index:1;min-width:185px;border-right:2px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:9px">
+          ${av(analyst,30)}
+          <div>
+            <div style="font-weight:700;font-size:12px;color:#0f172a">${esc(analyst)}</div>
+            <div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">
+              <span style="font-size:10px;padding:1px 6px;border-radius:99px;background:${ol?'#fee2e2':active.length?'#dcfce7':'#f1f5f9'};color:${ol?'#b91c1c':active.length?'#166534':'#94a3b8'};font-weight:600">${active.length} active</span>
+              ${od.length?`<span style="font-size:10px;padding:1px 6px;border-radius:99px;background:#fee2e2;color:#b91c1c;font-weight:600">${od.length} overdue</span>`:''}
+              ${ol?`<span style="font-size:10px;padding:1px 6px;border-radius:99px;background:#fff7ed;color:#c2410c;font-weight:600">overloaded</span>`:''}
+            </div>
+          </div>
+        </div>
+      </td>
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  return`<div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse">
+      <thead><tr>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#475569;background:#f8fafc;border-bottom:2px solid var(--border);border-right:2px solid var(--border);position:sticky;left:0;z-index:2;min-width:185px">Analyst</th>
+        ${weekHdrs}
+      </tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  </div>`;
+}
+
+function buildCalendar(reps) {
+  const {calYear:y,calMonth:mo}=S;
+
+  // shared analyst filter chips
+  const chips=S.team.map(a=>{
+    const sel=a===S.calFocusAnalyst, col=acolor(a);
+    return`<button data-action="cal-analyst" data-name="${esc(a)}" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${sel?col:'var(--border)'};background:${sel?col:'var(--surface)'};color:${sel?'#fff':'#475569'};font-family:inherit;transition:all .1s">${av(a,14)} ${esc(a)}</button>`;
+  }).join('');
+  const controlBar=`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--border-light);background:#fafbfc">
+    <div style="display:flex;background:#f1f5f9;border-radius:7px;padding:2px;gap:2px;flex-shrink:0">
+      <button class="btn${S.calView==='month'?' btn-primary':''}" data-action="cal-view" data-view="month" style="padding:4px 13px;font-size:11px;${S.calView!=='month'?'background:transparent;border:none;color:#64748b':''}">Month</button>
+      <button class="btn${S.calView==='timeline'?' btn-primary':''}" data-action="cal-view" data-view="timeline" style="padding:4px 13px;font-size:11px;${S.calView!=='timeline'?'background:transparent;border:none;color:#64748b':''}">Team Timeline</button>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+      ${S.calFocusAnalyst?`<button data-action="cal-analyst" data-name="" style="font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:#64748b;font-family:inherit">Clear</button>`:''}
+      ${chips}
+    </div>
+  </div>`;
+
+  if(S.calView==='timeline'){
+    return`<div class="cal-wrap">
+      <div class="cal-nav">
+        <div style="flex:1">
+          <div class="cal-nav-title">Team Timeline — 6-week outlook</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:1px">Rows = analysts · Columns = weeks · Cell color = pressure. Click any report to jump.</div>
+        </div>
+      </div>
+      ${controlBar}
+      ${buildTimeline(reps)}
+    </div>`;
+  }
+
+  // Month view
+  const mName=new Date(y,mo,1).toLocaleString('default',{month:'long'});
+  const first=new Date(y,mo,1).getDay(), dim=new Date(y,mo+1,0).getDate();
+  const [ty,tm,td]=TODAY.split('-').map(Number);
+  const DF=[{k:'dueDate',l:'Due'},{k:'firstReviewDate',l:'1st'},{k:'peerReviewDate',l:'Peer'},{k:'finalizeDate',l:'Fin'},{k:'sentDate',l:'Sent'}];
+  const byDay={};
+  reps.forEach(r=>DF.forEach(({k,l})=>{
+    const d=r[k]; if(!d)return;
+    const[ry,rm,rday]=d.split('-').map(Number);
+    if(ry===y&&rm-1===mo){
+      if(!byDay[rday])byDay[rday]=[];
+      const focus=!S.calFocusAnalyst||r.primaryAnalyst===S.calFocusAnalyst||r.backupAnalyst===S.calFocusAnalyst;
+      byDay[rday].push({r,l,focus,c:k==='dueDate'&&isOverdue(r)?'#ef4444':acolor(r.primaryAnalyst)});
+    }
+  }));
+  const cells=[]; for(let i=0;i<first;i++)cells.push(null); for(let i=1;i<=dim;i++)cells.push(i);
+  while(cells.length%7)cells.push(null);
+
+  return`<div class="cal-wrap">
+    <div class="cal-nav">
+      <button class="btn btn-outline" data-action="cal-prev">${ic('cL',14)}</button>
+      <div class="cal-nav-title">${mName} ${y}</div>
+      <button class="btn btn-outline" data-action="cal-next">${ic('cR',14)}</button>
+    </div>
+    ${controlBar}
+    <div class="cal-grid-hdr">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-day-hdr">${d}</div>`).join('')}</div>
+    <div class="cal-grid">
+      ${cells.map(day=>{
+        if(!day)return`<div class="cal-cell empty"></div>`;
+        const evs=byDay[day]||[], isT=day===td&&mo===tm-1&&y===ty;
+        return`<div class="cal-cell">
+          <span class="cal-num${isT?' today':''}">${day}</span>
+          ${evs.slice(0,4).map(ev=>`<div class="cal-ev" style="background:${ev.c}18;opacity:${ev.focus?1:.2}" title="${esc(ev.r.client)} — ${ev.l}" data-action="focus-report" data-id="${ev.r.id}"><span class="cal-ev-dot" style="background:${ev.c}"></span><span class="cal-ev-text" style="color:${ev.c}">${esc(ev.r.client.split(' ')[0])}</span><span style="font-size:9px;color:${ev.c};opacity:.75;margin-left:2px">${ev.l}</span></div>`).join('')}
+          ${evs.length>4?`<div class="cal-more">+${evs.length-4}</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function buildWorkload(reps) {
+  const maxA=Math.max(1,...S.team.map(a=>reps.filter(r=>r.primaryAnalyst===a&&r.stage!=='Sent to Consultant').length));
+  const cards=S.team.map(analyst=>{
+    const pri=reps.filter(r=>r.primaryAnalyst===analyst);
+    const bak=reps.filter(r=>r.backupAnalyst===analyst&&r.primaryAnalyst!==analyst);
+    const active=pri.filter(r=>r.stage!=='Sent to Consultant');
+    const od=active.filter(isOverdue);
+    const sent=pri.filter(r=>r.stage==='Sent to Consultant');
+    const byS=Object.fromEntries(STAGES.map(s=>[s,pri.filter(r=>r.stage===s).length]));
+    const ol=active.length>=OVERLOAD, col=acolor(analyst);
+    const pct=Math.round((active.length/maxA)*100);
+    const chips=STAGES.map(s=>{ const n=byS[s]; if(!n)return''; const m=SM[s]; return`<span class="badge" style="background:${m.bg};color:${m.text}">${m.short}: ${n}</span>`; }).join('');
+    const rows=active.map(r=>`<div class="wr-row${isOverdue(r)?' overdue':''}">
+      <div class="wr-left">
+        ${isOverdue(r)?`<span style="color:#dc2626;display:flex;flex-shrink:0">${ic('alert',11)}</span>`:''}
+        <span class="wr-name" style="color:${isOverdue(r)?'#b91c1c':'#374151'}">${esc(r.client)}</span>
+        <span class="badge" style="background:${SM[r.stage].bg};color:${SM[r.stage].text};font-size:10px">${SM[r.stage].short}</span>
+        <span class="wr-role">${r.primaryAnalyst===analyst?'(primary)':'(backup)'}</span>
+      </div>
+      <button class="btn btn-outline" style="padding:3px 8px;font-size:11px;flex-shrink:0" data-action="reassign" data-id="${r.id}">${ic('user',11)} Reassign</button>
+    </div>`).join('');
+    return `<div class="wcard${ol?' overloaded':''}">
+      <div class="wcard-top">
+        <div class="wcard-id">${av(analyst,36)}<div><div class="wcard-name">${esc(analyst)}</div><div class="wcard-sub">${active.length} active · ${sent.length} sent · ${bak.length} backup</div></div></div>
+        <div class="wcard-tags">
+          ${ol?`<span class="wtag wtag-red">${ic('alert',11)} Overloaded</span>`:''}
+          ${od.length?`<span class="wtag wtag-orange">${od.length} overdue</span>`:''}
+        </div>
+      </div>
+      <div class="cap-row">
+        <div class="cap-track"><div class="cap-fill" style="width:${pct}%;background:${ol?'#ef4444':col}"></div></div>
+        <span class="cap-label">${active.length}/${OVERLOAD} cap</span>
+      </div>
+      <div class="stage-chips">${chips}</div>
+      ${active.length?`<div class="wr-list">${rows}</div>`:''}
+    </div>`;
+  }).join('');
+  return `<div class="wl-grid">${cards}</div>`;
+}
+
+function buildAnalytics(reps) {
+  const all=S.reports, total=all.length || 1;
+
+  // Pipeline funnel
+  const funnelHtml=STAGES.map(stage=>{
+    const m=SM[stage], n=all.filter(r=>r.stage===stage).length;
+    const w=Math.round((n/total)*100);
+    return `<div class="pf-row">
+      <div class="pf-label">${esc(m.short)}</div>
+      <div class="pf-track"><div class="pf-fill" style="width:${Math.max(w,n?8:0)}%;background:${m.hdr}">${n>0?n:''}</div></div>
+      <div class="pf-pct">${w}%</div>
+    </div>`;
+  }).join('');
+
+  // Analyst workload
+  const maxWork=Math.max(1,...S.team.map(a=>all.filter(r=>r.primaryAnalyst===a&&r.stage!=='Sent to Consultant').length));
+  const analystHtml=S.team.map(a=>{
+    const n=all.filter(r=>r.primaryAnalyst===a&&r.stage!=='Sent to Consultant').length;
+    const od=all.filter(r=>r.primaryAnalyst===a&&isOverdue(r)).length;
+    const col=acolor(a);
+    const ol=n>=OVERLOAD;
+    return `<div class="ab-row">
+      <div class="ab-av">${av(a,22)}</div>
+      <div style="flex:1">
+        <div style="font-size:11px;font-weight:600;color:#374151;margin-bottom:3px">${esc(a)}</div>
+        <div class="ab-track"><div class="ab-fill" style="width:${Math.round((n/maxWork)*100)}%;background:${ol?'#ef4444':col}"></div></div>
+      </div>
+      <div class="ab-count">${n} active${od?` <span style="color:#dc2626">(${od} OD)</span>`:''}</div>
+    </div>`;
+  }).join('');
+
+  // Priority breakdown
+  const priHtml=['High','Medium','Low'].map(p=>{
+    const n=all.filter(r=>r.priority===p&&r.stage!=='Sent to Consultant').length;
+    const m=PM[p];
+    return `<div class="pri-row">
+      <div class="pri-label">${p}</div>
+      <div class="pri-bar"><div class="pri-fill" style="width:${Math.round((n/total)*100)}%;background:${m.text}"></div></div>
+      <div class="pri-n">${n}</div>
+    </div>`;
+  }).join('');
+
+  // Quarter summary
+  const quarters=[...new Set(all.map(r=>r.quarter))].sort();
+  const qHtml=quarters.map(q=>{
+    const qr=all.filter(r=>r.quarter===q);
+    const od=qr.filter(isOverdue).length;
+    const sent=qr.filter(r=>r.stage==='Sent to Consultant').length;
+    const active=qr.filter(r=>r.stage!=='Sent to Consultant').length;
+    return `<div class="qs-row">
+      <div class="qs-q">${esc(q)}</div>
+      <div class="qs-counts">
+        <span class="qs-chip" style="background:#dbeafe;color:#1e40af">${qr.length} total</span>
+        <span class="qs-chip" style="background:#dcfce7;color:#14532d">${sent} sent</span>
+        ${od?`<span class="qs-chip" style="background:#fee2e2;color:#b91c1c">${od} overdue</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Key metrics
+  const overdue=all.filter(isOverdue).length;
+  const sent=all.filter(r=>r.stage==='Sent to Consultant').length;
+
+  const metrics=[
+    {label:'Reports in Pipeline',val:all.filter(r=>r.stage!=='Sent to Consultant').length,col:'#2563eb'},
+    {label:'Sent This Quarter',  val:sent,col:'#16a34a'},
+    {label:'Currently Overdue',  val:overdue,col:overdue?'#dc2626':'#94a3b8'},
+    {label:'Overloaded Analysts',val:S.team.filter(a=>all.filter(r=>r.primaryAnalyst===a&&r.stage!=='Sent to Consultant').length>=OVERLOAD).length,col:'#d97706'},
+  ];
+
+  return `<div style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+      ${metrics.map(m=>`<div class="card" style="padding:14px 16px">
+        <div style="font-size:11px;color:#64748b;font-weight:500;margin-bottom:4px">${m.label}</div>
+        <div style="font-size:28px;font-weight:800;color:${m.col};line-height:1">${m.val}</div>
+      </div>`).join('')}
+    </div>
+    <div class="analytics-grid">
+      <div class="analytics-card"><div class="analytics-title">${ic('barChart',14)} Pipeline Distribution</div>${funnelHtml}</div>
+      <div class="analytics-card"><div class="analytics-title">${ic('user',14)} Analyst Active Load</div>${analystHtml}</div>
+      <div class="analytics-card"><div class="analytics-title">Priority Breakdown (Active)</div>${priHtml}</div>
+      <div class="analytics-card"><div class="analytics-title">By Quarter</div>${qHtml||'<div style="color:#94a3b8;font-size:12px">No data</div>'}</div>
+    </div>
+  </div>`;
+}
+
+function buildTable(reps) {
+  const COLS=[
+    {k:'_exp',l:'',ns:true,w:'20px'},{k:'client',l:'Client'},{k:'consultant',l:'Consultant'},
+    {k:'quarter',l:'Quarter'},{k:'primaryAnalyst',l:'Analyst'},{k:'stage',l:'Stage'},
+    {k:'priority',l:'Pri'},{k:'dueDate',l:'Due Date'},{k:'_act',l:'',ns:true},
+  ];
+  const sorted=[...reps].sort((a,b)=>{
+    const va=a[S.sortCol]||'',vb=b[S.sortCol]||'';
+    return(va<vb?-1:va>vb?1:0)*(S.sortDir==='asc'?1:-1);
+  });
+  const thHtml=COLS.map(c=>`<th class="${c.ns?'nosort':''}" style="${c.w?`width:${c.w}`:''}" data-sort="${c.ns?'':c.k}">${c.l}${!c.ns&&S.sortCol===c.k?`<span class="sort-arrow">${ic(S.sortDir==='asc'?'cU':'cD',10)}</span>`:''}</th>`).join('');
+  const rowsHtml=sorted.map(r=>{
+    const over=isOverdue(r),today=isDueToday(r),exp=S.expandedId===r.id;
+    const sm=SM[r.stage],pm=PM[r.priority];
+    const main=`<tr class="${over?'overdue':''}${exp?' expanded':''}" data-toggle="${r.id}" data-report-row="${r.id}">
+      <td style="width:20px;color:#94a3b8;text-align:center">${ic(exp?'cU':'cD',11)}</td>
+      <td><span class="td-client">${esc(r.client)}</span>${over?`<span class="td-warn">!</span>`:''}</td>
+      <td style="color:#64748b">${esc(r.consultant)}</td>
+      <td style="color:#64748b">${esc(r.quarter)}</td>
+      <td class="analyst-cell" data-action="reassign" data-id="${r.id}">
+        <div class="analyst-link">${av(r.primaryAnalyst,18)}<span>${esc(r.primaryAnalyst)}</span></div>
+      </td>
+      <td><span class="badge" style="background:${sm.bg};color:${sm.text}">${esc(r.stage)}</span></td>
+      <td><span class="badge" style="background:${pm.bg};color:${pm.text}">${r.priority}</span></td>
+      <td style="font-weight:500;color:${over?'#dc2626':today?'#ea580c':'#475569'}">${fmtFull(r.dueDate)}</td>
+      <td><div style="display:flex;gap:2px">
+        <button class="icon-btn" data-action="edit" data-id="${r.id}">${ic('edit',13)}</button>
+        <button class="icon-btn red" data-action="del" data-id="${r.id}">${ic('trash',13)}</button>
+      </div></td>
+    </tr>`;
+    const expRow=exp?`<tr class="exp-row"><td colspan="9"><div class="exp-grid">
+      <div><div class="exp-fl">Backup</div><div class="exp-fv" style="display:flex;align-items:center;gap:4px">${r.backupAnalyst?`${av(r.backupAnalyst,16)}<span>${esc(r.backupAnalyst)}</span>`:'—'}</div></div>
+      <div><div class="exp-fl">1st Review</div><div class="exp-fv">${fmtFull(r.firstReviewDate)}</div></div>
+      <div><div class="exp-fl">Peer Review</div><div class="exp-fv">${fmtFull(r.peerReviewDate)}</div></div>
+      <div><div class="exp-fl">Finalize</div><div class="exp-fv">${fmtFull(r.finalizeDate)}</div></div>
+      <div><div class="exp-fl">Sent</div><div class="exp-fv">${fmtFull(r.sentDate)}</div></div>
+      ${r.notes?`<div style="grid-column:1/-1"><div class="exp-fl">Notes</div><div class="exp-fv" style="white-space:normal;color:#64748b">${esc(r.notes)}</div></div>`:''}
+    </div></td></tr>`:''
+    return main+expRow;
+  }).join('');
+  return `<div class="table-wrap">
+    <div class="table-meta">
+      <span>${sorted.length} report${sorted.length!==1?'s':''} shown${reps.length!==S.reports.length?` (${S.reports.length} total)`:''}. Click row to expand · Click analyst to reassign.</span>
+      <span style="color:#94a3b8">${ic('cU',11)} Sort by column header</span>
+    </div>
+    <div class="table-scroll"><table>
+      <thead><tr>${thHtml}</tr></thead>
+      <tbody>${rowsHtml||`<tr><td colspan="9" style="text-align:center;padding:40px;color:#94a3b8">No reports match the current filters.</td></tr>`}</tbody>
+    </table></div>
+  </div>`;
+}
+
+// ── Modals ─────────────────────────────────────────────────
+
+function buildModal() {
+  if(!S.modal) return '';
+  const {type,data}=S.modal;
+
+  if(type==='add'||type==='edit') {
+    const r=data, isNew=type==='add';
+    const pri=S.formPri||r.priority||'Medium';
+    const aOpt=(f,none)=>`${none?`<option value="">None</option>`:`<option value="">Select...</option>`}${S.team.map(a=>`<option value="${esc(a)}"${r[f]===a?' selected':''}>${esc(a)}</option>`).join('')}`;
+    return `<div class="overlay" id="ov" data-close-overlay>
+      <div class="modal modal-md">
+        <div class="modal-hdr">
+          <div><div class="modal-hdr-t">${isNew?'Add Report':'Edit Report'}</div></div>
+          <button class="btn-ghost" data-action="close">${ic('x',16)}</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="ff"><label class="fl">Client<span class="req">*</span></label><input id="mc" class="fi2" value="${esc(r.client)}"></div>
+            <div class="ff"><label class="fl">Consultant</label><input id="mco" class="fi2" value="${esc(r.consultant)}"></div>
+            <div class="ff"><label class="fl">Quarter</label><select id="mq" class="fi2">${QS.map(q=>`<option value="${esc(q)}"${r.quarter===q?' selected':''}>${esc(q)}</option>`).join('')}</select></div>
+            <div class="ff"><label class="fl">Stage</label><select id="ms" class="fi2">${STAGES.map(s=>`<option value="${esc(s)}"${r.stage===s?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
+            <div class="ff"><label class="fl">Primary Analyst<span class="req">*</span></label><select id="mp" class="fi2">${aOpt('primaryAnalyst',false)}</select></div>
+            <div class="ff"><label class="fl">Backup Analyst</label><select id="mb" class="fi2">${aOpt('backupAnalyst',true)}</select></div>
+            <div class="ff full"><label class="fl">Priority</label><div class="pri-btns">${['High','Medium','Low'].map(p=>`<button class="pri-btn${pri===p?` sel-${p}`:''}" data-set-pri="${p}">${p}</button>`).join('')}</div></div>
+          </div>
+          <div class="form-section">Dates</div>
+          <div class="form-grid">
+            <div class="ff"><label class="fl">Due Date</label><input id="mdd" type="date" class="fi2" value="${esc(r.dueDate)}"></div>
+            <div class="ff"><label class="fl">First Review</label><input id="mfr" type="date" class="fi2" value="${esc(r.firstReviewDate)}"></div>
+            <div class="ff"><label class="fl">Peer Review</label><input id="mpr" type="date" class="fi2" value="${esc(r.peerReviewDate)}"></div>
+            <div class="ff"><label class="fl">Finalize</label><input id="mfn" type="date" class="fi2" value="${esc(r.finalizeDate)}"></div>
+            <div class="ff"><label class="fl">Sent Date</label><input id="msd" type="date" class="fi2" value="${esc(r.sentDate)}"></div>
+          </div>
+          <div class="ff"><label class="fl">Notes</label><textarea id="mn" class="fi2" rows="2" style="resize:none">${esc(r.notes)}</textarea></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" data-action="close">Cancel</button>
+          <button class="btn btn-primary" data-action="save">${isNew?'Add Report':'Save Changes'}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(type==='reassign') {
+    const r=data, cp=S.reP, cb=S.reB;
+    const opt=(a,cur,field)=>`<div class="analyst-opt${a===cur?' sel':''}" data-set-${field}="${esc(a)}">${av(a,22)}<span style="flex:1">${esc(a)}</span>${a===cur?ic('chk',13):''}</div>`;
+    return `<div class="overlay" id="ov" data-close-overlay>
+      <div class="modal modal-sm">
+        <div class="modal-hdr">
+          <div><div class="modal-hdr-t">Reassign</div><div class="modal-hdr-s">${esc(r.client)}</div></div>
+          <button class="btn-ghost" data-action="close">${ic('x',16)}</button>
+        </div>
+        <div class="modal-body">
+          <div><div class="fl" style="margin-bottom:7px">Primary Analyst</div>
+            <div class="analyst-list">${S.team.map(a=>opt(a,cp,'rep')).join('')}</div>
+          </div>
+          <div><div class="fl" style="margin-bottom:7px">Backup Analyst</div>
+            <div class="analyst-list">
+              <div class="analyst-opt${!cb?' sel':''}" data-set-reb=""><span style="flex:1;color:#94a3b8">None</span>${!cb?ic('chk',13):''}</div>
+              ${S.team.map(a=>opt(a,cb,'reb')).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" data-action="close">Cancel</button>
+          <button class="btn btn-primary" data-action="save-re">Save Assignment</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(type==='del') {
+    return `<div class="overlay" id="ov" data-close-overlay>
+      <div class="modal modal-sm">
+        <div class="modal-body" style="padding:24px">
+          <div class="delete-ring">${ic('trash',18)}</div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:6px">Delete Report</div>
+          <div style="color:#64748b;font-size:13px;margin-bottom:20px">Delete <strong style="color:#374151">${esc(data.client)}</strong>? This cannot be undone.</div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button class="btn btn-outline" data-action="close">Cancel</button>
+            <button class="btn" style="background:#dc2626;color:#fff" data-action="confirm-del" data-id="${data.id}">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(type==='team') {
+    const rows=S.team.map((m,i)=>`<div class="team-row">
+      ${av(m,24)}
+      <input class="fi2" style="flex:1" data-ti="${i}" value="${esc(m)}">
+      <button class="icon-btn red" data-rm="${i}">${ic('x',13)}</button>
+    </div>`).join('');
+    return `<div class="overlay" id="ov" data-close-overlay>
+      <div class="modal modal-sm">
+        <div class="modal-hdr">
+          <div class="modal-hdr-t">Team Members</div>
+          <button class="btn-ghost" data-action="close">${ic('x',16)}</button>
+        </div>
+        <div class="modal-body">
+          <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>
+          <div style="display:flex;gap:6px;padding-top:4px">
+            <input id="nm" class="fi2" style="flex:1" placeholder="New team member name...">
+            <button class="btn btn-primary" data-action="add-member" style="padding:7px 10px">${ic('plus',14)}</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" data-action="close">Cancel</button>
+          <button class="btn btn-primary" data-action="save-team">Save</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(type==='import') {
+    return `<div class="overlay" id="ov" data-close-overlay>
+      <div class="modal modal-md">
+        <div class="modal-hdr">
+          <div>
+            <div class="modal-hdr-t">Import Reports</div>
+            <div class="modal-hdr-s">Use Excel, export the sheet as CSV, then import it here.</div>
+          </div>
+          <button class="btn-ghost" data-action="close">${ic('x',16)}</button>
+        </div>
+        <div class="modal-body">
+          <div class="import-note">
+            <strong>Recommended:</strong> upload your actual <strong>.xlsx</strong> file or export it as <strong>CSV UTF-8</strong>. Your current team layout with columns like <strong>Lead Consultant</strong>, <strong>Canada Analyst</strong>, <strong>Canada Peer</strong>, and <strong>Client Name</strong> is now supported.
+          </div>
+          <div class="import-actions">
+            <button class="btn btn-outline" data-action="choose-file">${ic('dl',12)} Choose Excel/CSV</button>
+            <button class="btn btn-outline" data-action="template">${ic('dl',12)} Download Template</button>
+          </div>
+          <div class="form-grid">
+            <div class="ff">
+              <label class="fl">Import Mode</label>
+              <select id="import-mode" class="fi2">
+                <option value="replace"${S.importMode==='replace'?' selected':''}>Replace all reports</option>
+                <option value="append"${S.importMode==='append'?' selected':''}>Append to current reports</option>
+              </select>
+            </div>
+            <div class="ff">
+              <label class="fl">Selected File</label>
+              <div class="import-template">${esc(S.importFileName || 'No file selected')}</div>
+            </div>
+          </div>
+          <div class="import-template">
+            Supported uploads:
+            <code>.xlsx, .xls, .xlsm, .csv</code><br>
+            Supported columns include either the tracker format or your Excel format:
+            <code>Client Name, Lead Consultant, Canada Analyst, Canada Peer, Back-up Consultant, Region, 6-digit Mercer One Code, Direct to Consultant (Yes/No), Data Request Team, Type, Format</code>
+          </div>
+          <div class="ff full">
+            <label class="fl">CSV or pasted Excel rows</label>
+            <textarea id="import-text" class="fi2" rows="9" style="resize:vertical" placeholder="Paste CSV or Excel rows here...">${esc(S.importText)}</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" data-action="close">Cancel</button>
+          <button class="btn btn-primary" data-action="apply-import">Import Reports</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(type==='help') {
+    return `<div class="overlay" id="ov" data-close-overlay>
+      <div class="modal modal-md">
+        <div class="modal-hdr">
+          <div>
+            <div class="modal-hdr-t">Show-Ready Setup</div>
+            <div class="modal-hdr-s">How to run this on a work laptop and keep the demo clean.</div>
+          </div>
+          <button class="btn-ghost" data-action="close">${ic('x',16)}</button>
+        </div>
+        <div class="modal-body">
+          <div class="help-list">
+            <div class="help-item"><strong>Run locally:</strong> copy the <code>report-tracker</code> folder and open <code>index.html</code> in Chrome, Edge, or Safari. No install, server, or internet connection is needed.</div>
+            <div class="help-item"><strong>Keep data in Excel:</strong> use the template columns in your spreadsheet, export that sheet as CSV, and import it whenever you want to refresh the prototype.</div>
+            <div class="help-item"><strong>Demo flow:</strong> import data, review it in the Table tab, then use Kanban and Analytics during the team walkthrough.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" data-action="template">Download Template</button>
+          <button class="btn btn-primary" data-action="close">Close</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return '';
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════════
+function render() {
+  const focId=document.activeElement?.id, cursorPos=document.activeElement?.selectionStart;
+  const reps=getFiltered();
+  let view='';
+  if(S.tab==='kanban')    view=buildKanban(reps);
+  if(S.tab==='calendar')  view=buildCalendar(reps);
+  if(S.tab==='workload')  view=buildWorkload(reps);
+  if(S.tab==='table')     view=buildTable(reps);
+  if(S.tab==='analytics') view=buildAnalytics(reps);
+  document.getElementById('app').innerHTML =
+    buildHeader() +
+    `<div class="content">${buildFilterBar()}${buildBanner(reps)}${view}</div>` +
+    buildModal();
+  if(S.pendingFocusId){
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-report-row="${S.pendingFocusId}"]`) || document.querySelector(`[data-expand-card="${S.pendingFocusId}"]`);
+      if(el){
+        el.scrollIntoView({behavior:'smooth',block:'center'});
+        el.classList.add('focus-pulse');
+        setTimeout(() => el.classList.remove('focus-pulse'), 1800);
+      }
+      S.pendingFocusId = null;
+    });
+  }
+  if(focId){const el=document.getElementById(focId);if(el){el.focus();try{if(cursorPos!=null&&el.setSelectionRange)el.setSelectionRange(cursorPos,cursorPos);}catch(e){}}}
+}
+
+// ══════════════════════════════════════════════════════════
+// EVENT HANDLING
+// ══════════════════════════════════════════════════════════
+function collectForm() {
+  const g=id=>document.getElementById(id)?.value||'';
+  return {id:S.modal.data.id,client:g('mc'),consultant:g('mco'),quarter:g('mq'),stage:g('ms'),primaryAnalyst:g('mp'),backupAnalyst:g('mb'),priority:S.formPri||'Medium',dueDate:g('mdd'),firstReviewDate:g('mfr'),peerReviewDate:g('mpr'),finalizeDate:g('mfn'),sentDate:g('msd'),notes:g('mn')};
+}
+
+document.addEventListener('click', async ev=>{
+  const t=ev.target;
+
+  // Tab
+  const tabEl=t.closest('[data-tab]');
+  if(tabEl?.dataset.tab){S.tab=tabEl.dataset.tab;render();return;}
+
+  // Overlay background
+  if(t.hasAttribute('data-close-overlay')){S.modal=null;render();return;}
+
+  // Actions
+  const act=t.closest('[data-action]');
+  if(act){
+    const a=act.dataset.action, id=act.dataset.id;
+    if(a==='add'){S.formPri='Medium';S.modal={type:'add',data:emptyR()};render();return;}
+    if(a==='help'){S.modal={type:'help'};render();return;}
+    if(a==='edit'){const r=S.reports.find(x=>x.id===id);if(r){S.formPri=r.priority;S.modal={type:'edit',data:{...r}};render();return;}}
+    if(a==='del'){const r=S.reports.find(x=>x.id===id);if(r){S.modal={type:'del',data:r};render();return;}}
+    if(a==='reassign'){const r=S.reports.find(x=>x.id===id);if(r){S.reP=r.primaryAnalyst;S.reB=r.backupAnalyst;S.modal={type:'reassign',data:r};render();return;}}
+    if(a==='next'){
+      const r=S.reports.find(x=>x.id===id);
+      if(r){
+        const prev=r.stage;
+        r.stage=nextStage(r.stage);
+        if(r.stage!==prev){
+          try{
+            await upsertReportRemote(r);
+            persist();
+            toast(`Moved to ${r.stage}`);
+          }catch(err){
+            r.stage=prev;
+            toast('Could not move report','err');
+          }
+        }
+        render();
+        return;
+      }
+    }
+    if(a==='export'){exportCSV(getFiltered());toast('CSV exported');return;}
+    if(a==='template'){
+      downloadTextFile('report-tracker-template.csv', [
+        'Region,6-digit Mercer One Code,Lead Consultant,Back-up Consultant,Direct to Consultant (Yes/No),Data Request Team,Canada Analyst,Canada Peer,Client Name,Type,Format',
+        '"Calgary","AW100","Dasha Zuck","","","India Team","Austen Rajpal","Rachel Kim","A&W","Advisory Monitoring","DC - IM Full"'
+      ].join('\n'), 'text/csv');
+      toast('Template downloaded');
+      return;
+    }
+    if(a==='import'){S.modal={type:'import'};render();return;}
+    if(a==='choose-file'){document.getElementById('import-file')?.click();return;}
+    if(a==='team'){S.modal={type:'team'};render();return;}
+    if(a==='clear-f'){S.filters={client:'',quarter:'',analyst:'',stage:'',priority:''};render();return;}
+    if(a==='close'){S.modal=null;render();return;}
+    if(a==='dismiss-banner'){S.bannerDismissed=true;render();return;}
+    if(a==='focus-report'){
+      const r=S.reports.find(x=>x.id===id);
+      if(r){
+        S.tab='table';
+        S.filters={client:'',quarter:'',analyst:'',stage:'',priority:''};
+        S.sortCol='dueDate';
+        S.sortDir='asc';
+        S.expandedId=r.id;
+        S.pendingFocusId=r.id;
+        render();
+        return;
+      }
+    }
+    if(a==='cal-prev'){S.calMonth--;if(S.calMonth<0){S.calMonth=11;S.calYear--;}render();return;}
+    if(a==='cal-next'){S.calMonth++;if(S.calMonth>11){S.calMonth=0;S.calYear++;}render();return;}
+    if(a==='cal-view'){S.calView=act.dataset.view;render();return;}
+    if(a==='cal-analyst'){S.calFocusAnalyst=act.dataset.name===S.calFocusAnalyst?'':act.dataset.name;render();return;}
+
+    if(a==='save'){
+      const r=collectForm();
+      if(!r.client.trim()){document.getElementById('mc')?.focus();toast('Client name is required','err');return;}
+      if(!r.primaryAnalyst) r.primaryAnalyst = S.team[0] || '';
+      if(!r.primaryAnalyst){document.getElementById('mp')?.focus();toast('Primary analyst is required','err');return;}
+      const idx=S.reports.findIndex(x=>x.id===r.id);
+      if(idx>=0)S.reports[idx]=r;else S.reports.push(r);
+      try{
+        await upsertReportRemote(r);
+        S.modal=null;persist();toast(idx>=0?'Report saved':'Report added');render();return;
+      }catch(err){
+        toast('Could not save report','err');
+        return;
+      }
+    }
+    if(a==='confirm-del'){
+      const prevReports = [...S.reports];
+      S.reports=S.reports.filter(r=>r.id!==act.dataset.id);
+      try{
+        await deleteReportRemote(act.dataset.id);
+        S.modal=null;persist();toast('Report deleted');render();return;
+      }catch(err){
+        S.reports = prevReports;
+        toast('Could not delete report','err');
+        return;
+      }
+    }
+    if(a==='save-re'){
+      const r=S.reports.find(x=>x.id===S.modal.data.id);
+      if(r){
+        const prev = {...r};
+        r.primaryAnalyst=S.reP;r.backupAnalyst=S.reB;
+        try{
+          await upsertReportRemote(r);
+          persist();toast('Assignment saved');
+        }catch(err){
+          Object.assign(r, prev);
+          toast('Could not save assignment','err');
+          return;
+        }
+      }
+      S.modal=null;render();return;
+    }
+    if(a==='add-member'){
+      const input=document.getElementById('nm');
+      const v=input?.value.trim();
+      if(!v){toast('Enter a team member name','warn');input?.focus();return;}
+      if(S.team.includes(v)){toast('That team member already exists','warn');input?.focus();return;}
+      S.team.push(v);
+      render(); // remote write happens on Save
+      return;
+    }
+    if(a==='save-team'){
+      const oldTeam=[...S.team];
+      const oldReports=S.reports.map(r=>({...r}));
+      const inputs=document.querySelectorAll('[data-ti]');
+      S.team=[...inputs].map(inp=>inp.value.trim()).filter(Boolean);
+      remapTeamReferences(oldTeam, S.team);
+      try{
+        await saveTeamRemote(S.team);
+        // Only upsert reports whose analyst names actually changed
+        const changedReports = S.reports.filter((r,i) => {
+          const old = oldReports[i];
+          return !old || old.primaryAnalyst !== r.primaryAnalyst || old.backupAnalyst !== r.backupAnalyst;
+        });
+        await Promise.all(changedReports.map(r => upsertReportRemote(r)));
+        persist();toast('Team saved');S.modal=null;render();return;
+      }catch(err){
+        S.team = oldTeam;
+        S.reports = oldReports;
+        toast('Could not save team','err');
+        render();
+        return;
+      }
+    }
+    if(a==='apply-import'){
+      try{
+        await importReports(document.getElementById('import-text')?.value || S.importText, document.getElementById('import-mode')?.value || S.importMode);
+      }catch(err){
+        toast(err.message || 'Import failed','err');
+      }
+      return;
+    }
+  }
+
+  // Priority button in modal
+  const priBtn=t.closest('[data-set-pri]');
+  if(priBtn){S.formPri=priBtn.dataset.setPri;document.querySelectorAll('.pri-btn').forEach(b=>{b.className=`pri-btn${b.dataset.setPri===S.formPri?` sel-${S.formPri}`:''}`});return;}
+
+  // Reassign analyst options
+  const repBtn=t.closest('[data-set-rep]');
+  if(repBtn){S.reP=repBtn.dataset.setRep;document.getElementById('ov').outerHTML=buildModal();return;}
+  const rebBtn=t.closest('[data-set-reb]');
+  if(rebBtn){S.reB=rebBtn.dataset.setReb;document.getElementById('ov').outerHTML=buildModal();return;}
+
+  // Remove team member
+  const rmBtn=t.closest('[data-rm]');
+  if(rmBtn){
+    const idx = parseInt(rmBtn.dataset.rm);
+    S.team.splice(idx,1);
+    render(); // remote write happens on Save
+    return;
+  }
+
+  // Table row expand
+  const toggleEl=t.closest('[data-toggle]');
+  if(toggleEl&&!t.closest('[data-action]')&&!t.closest('.analyst-cell')){
+    const id=toggleEl.dataset.toggle;
+    S.expandedId=S.expandedId===id?null:id;
+    render();return;
+  }
+
+  // Kanban card expand (click on card, not on buttons)
+  const cardEl=t.closest('[data-expand-card]');
+  if(cardEl&&!t.closest('[data-action]')&&!t.closest('.kcard-footer')){
+    const id=cardEl.dataset.expandCard;
+    S.expandedCard=S.expandedCard===id?null:id;
+    render();return;
+  }
+
+  // Table sort header
+  const th=t.closest('th[data-sort]');
+  if(th?.dataset.sort){const c=th.dataset.sort;if(S.sortCol===c)S.sortDir=S.sortDir==='asc'?'desc':'asc';else{S.sortCol=c;S.sortDir='asc';}render();return;}
+});
+
+// Filters
+document.addEventListener('input', ev=>{
+  const t=ev.target;
+  if(t.id==='fc'){S.filters.client=t.value;render();}
+  if(t.id==='import-text')S.importText=t.value;
+  if(t.dataset.ti!=null){const i=parseInt(t.dataset.ti);if(!isNaN(i))S.team[i]=t.value;}
+});
+document.addEventListener('change', ev=>{
+  const t=ev.target;
+  if(t.id==='fq')S.filters.quarter=t.value,render();
+  if(t.id==='fa')S.filters.analyst=t.value,render();
+  if(t.id==='fs')S.filters.stage=t.value,render();
+  if(t.id==='fp')S.filters.priority=t.value,render();
+  if(t.id==='import-mode')S.importMode=t.value;
+});
+document.addEventListener('keydown', ev=>{
+  if(ev.key==='Escape'&&S.modal){S.modal=null;render();}
+  if(ev.key==='Enter'&&ev.target.id==='nm'){
+    const btn = document.querySelector('[data-action="add-member"]');
+    if(btn) btn.click();
+  }
+});
+
+document.getElementById('import-file')?.addEventListener('change', async ev => {
+  const file = ev.target.files?.[0];
+  if(!file) return;
+  try{
+    S.importFileName = file.name;
+    S.importText = isExcelFile(file) ? await workbookToDelimitedText(file) : await file.text();
+    if(S.modal?.type === 'import') render();
+    toast(`${file.name} loaded`);
+  }catch(e){
+    toast(e.message || 'Could not read file','err');
+  }finally{
+    ev.target.value = '';
+  }
+});
+
+// ── Drag & Drop ────────────────────────────────────────────
+document.addEventListener('dragstart', ev=>{
+  const c=ev.target.closest('[data-drag-id]');
+  if(c){S.dragId=c.dataset.dragId;ev.dataTransfer.effectAllowed='move';requestAnimationFrame(()=>c.classList.add('dragging'));}
+});
+document.addEventListener('dragend', ()=>{
+  S.dragId=null;
+  document.querySelectorAll('.dragging').forEach(el=>el.classList.remove('dragging'));
+  document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+});
+document.addEventListener('dragover', ev=>{
+  ev.preventDefault();
+  const col=ev.target.closest('[data-drop-stage]');
+  document.querySelectorAll('.kcol-body').forEach(el=>el.classList.remove('drag-over'));
+  if(col)col.querySelector('.kcol-body')?.classList.add('drag-over');
+});
+document.addEventListener('drop', async ev=>{
+  ev.preventDefault();
+  const col=ev.target.closest('[data-drop-stage]');
+  if(col&&S.dragId){
+    const ns=col.dataset.dropStage, r=S.reports.find(r=>r.id===S.dragId);
+    if(r&&r.stage!==ns){
+      const prev = r.stage;
+      r.stage=ns;
+      try{
+        await upsertReportRemote(r);
+        persist();toast(`Moved to ${SM[ns].short}`);
+      }catch(err){
+        r.stage = prev;
+        toast('Could not move report','err');
+      }
+    }
+  }
+  document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+  S.dragId=null;
+  render();
+});
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+(async function init() {
+  await initBackend();
+  if(!S.reports.length) S.reports=JSON.parse(JSON.stringify(SAMPLE));
+  if(!S.team.length) S.team=[...DEFAULT_TEAM];
+  persistLocal();
+  render();
+})();
+</script>
+</body>
+</html>
